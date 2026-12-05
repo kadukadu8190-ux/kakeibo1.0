@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AI家計簿" />
+  <title>AI家計簿</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --card: #FFFDF9;
+      --card-sub: #F4EFE6;
+      --border: #E8DFD1;
+      --text: #2D2620;
+      --text-sub: #7D7165;
+      --accent: #E07A38;
+      --accent-dark: #C86424;
+      --accent-soft: #FBECE1;
+      --green: #1E8E3E;
+      --green-bg: #E6F4EA;
+      --red: #D93025;
+      --red-bg: #FCE8E6;
+      --blue: #1A73E8;
+      --blue-bg: #E8F0FE;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* Header */
+    .top-bar {
+      padding: calc(var(--safe-top) + 12px) 16px 12px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .top-bar-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .top-bar-btn {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .top-bar-btn.accent {
+      color: var(--accent);
+    }
+
+    /* Main Scroll Container */
+    .main-view {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px 16px calc(84px + var(--safe-bottom));
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Cards & Common UI */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(45, 38, 32, 0.04);
+    }
+
+    .ai-card {
+      background: linear-gradient(135deg, #FFFDF9 0%, #FDF5EA 100%);
+      border: 1px solid #ECD9C0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ai-card-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .receipt-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #FFF;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .ai-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .badge-ok {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .badge-warn {
+      background: #FEF3C7;
+      color: #B45309;
+    }
+
+    .badge-err {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .ai-error-msg {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--red);
+      font-weight: 600;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .ai-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .key-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #FFF8E7;
+      border: 1px solid #F3D999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .scan-btn {
+      background: var(--accent);
+      color: #FFF;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(224, 122, 56, 0.28);
+    }
+
+    .scan-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card-sub);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 4px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Amount Input */
+    .amount-card {
+      background: #F5EFE6;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .amount-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .date-inline {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .amount-input-wrap {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .amount-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text);
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .amount-unit {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Section Title */
+    .sec-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .sec-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sec-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    /* Payment Method Cards */
+    .pay-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+
+    .pay-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pay-card {
+      min-width: 148px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .pay-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .pay-card-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .pay-card.selected .pay-card-name {
+      color: var(--accent-dark);
+    }
+
+    .pay-card-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .hint-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    /* Category Grid */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cat-item {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .cat-item.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cat-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .cat-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* Memo & Primary Button */
+    .text-input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #FFF;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+      box-shadow: 0 3px 8px rgba(224, 122, 56, 0.25);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.99);
+    }
+
+    /* Calendar Tab */
+    .cal-fixed-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .cal-month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .cal-nav-btn {
+      background: var(--card-sub);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .cal-month-label {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .cal-summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .cal-sum-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .cal-sum-val {
+      font-size: 13px;
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      margin-top: 10px;
+    }
+
+    .cal-dow {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      padding-bottom: 4px;
+    }
+
+    .cal-dow.sun { color: var(--red); }
+    .cal-dow.sat { color: var(--blue); }
+
+    .cal-cell {
+      min-height: 50px;
+      border-radius: 10px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid transparent;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-cell.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cal-cell.today .cal-day-num {
+      background: var(--accent);
+      color: #FFF;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .cal-amt-exp {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--red);
+      line-height: 1.1;
+    }
+
+    .cal-amt-inc {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1.1;
+    }
+
+    .cal-dot-auto {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* Transaction List Item */
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .tx-item:last-child {
+      border-bottom: none;
+    }
+
+    .tx-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tx-cat-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--card-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .tx-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tx-amount {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .del-btn {
+      background: var(--card-sub);
+      border: none;
+      color: var(--text-sub);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Account Balance Tab */
+    .acc-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .acc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .acc-name {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .acc-bal {
+      font-size: 22px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .acc-effective {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    /* Toggle Switch (iOS Style) */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #D6CEC2;
+      transition: 0.25s;
+      border-radius: 28px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Settings Rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .pill-status {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .pill-on {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .pill-off {
+      background: var(--card-sub);
+      color: var(--text-sub);
+    }
+
+    .sub-add-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mini-btn {
+      background: var(--accent);
+      color: #FFF;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn.secondary {
+      background: var(--card-sub);
+      color: var(--text);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + var(--safe-bottom));
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .nav-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 38, 32, 0.45);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px calc(24px + var(--safe-bottom));
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #2D2620;
+      color: #FFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 100;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Header -->
+  <header class="top-bar">
+    <button id="headerLeftBtn" class="top-bar-btn" onclick="resetInputForm()">キャンセル</button>
+    <div id="headerTitle" class="top-bar-title">取引を入力</div>
+    <button id="headerRightBtn" class="top-bar-btn accent" onclick="switchTab('settings')">設定</button>
+  </header>
+
+  <main class="main-view">
+    <!-- TAB 1: 入力 -->
+    <section id="tab-input" class="tab-pane active">
+      <!-- AI Receipt Card -->
+      <div class="card ai-card">
+        <div class="ai-card-left">
+          <div class="receipt-icon">🧾</div>
+          <div style="min-width:0; flex:1;">
+            <div class="ai-title">AIレシート自動読取</div>
+            <span id="aiStatusBadge" class="badge badge-warn">APIキー未設定</span>
+            <div id="aiErrorMsg" class="ai-error-msg" style="display:none;"></div>
+          </div>
+        </div>
+        <div class="ai-actions">
+          <button class="key-btn" title="APIキー設定" onclick="openApiKeyModal()">🔑</button>
+          <button id="scanBtn" class="scan-btn" onclick="triggerReceiptScan()">📷 読取</button>
+          <input type="file" id="receiptFileInput" accept="image/*" style="display:none;" onchange="handleReceiptSelected(event)" />
+        </div>
+      </div>
+
+      <!-- Segmented Type -->
+      <div class="segmented">
+        <button class="seg-btn active" data-type="expense" onclick="setTxType('expense')">支出</button>
+        <button class="seg-btn" data-type="income" onclick="setTxType('income')">収入</button>
+        <button class="seg-btn" data-type="transfer" onclick="setTxType('transfer')">口座振替</button>
+      </div>
+
+      <!-- Amount Box -->
+      <div class="amount-card">
+        <div class="amount-label-row">
+          <span>金額（円）</span>
+          <input type="date" id="txDate" class="date-inline" />
+        </div>
+        <div class="amount-input-wrap">
+          <input type="number" id="txAmount" class="amount-input" inputmode="numeric" placeholder="0" />
+          <span class="amount-unit">円</span>
+        </div>
+      </div>
+
+      <!-- Payment Method (Expense / Income) -->
+      <div id="paymentSection">
+        <div class="sec-header">
+          <span class="sec-title" id="paymentSectionTitle">支払い方法</span>
+          <button class="sec-link" onclick="openAddPaymentModal()">+ 検索して追加</button>
+        </div>
+        <div id="paymentCardsList" class="pay-scroll"></div>
+        <div id="paymentHintBox" class="hint-box"></div>
+      </div>
+
+      <!-- Transfer Section (Account Transfer) -->
+      <div id="transferSection" style="display:none;">
+        <div class="card">
+          <div class="sec-title" style="margin-bottom:8px;">振替元 → 振替先</div>
+          <div class="form-grid-2">
+            <div>
+              <label style="font-size:11px;color:var(--text-sub);font-weight:700;">出金元口座</label>
+              <select id="transferFrom" class="text-input" style="margin-top:4px;"></select>
+            </div>
+            <div>
+              <label style="font-size:11px;color:var(--text-sub);font-weight:700;">入金先口座</label>
+              <select id="transferTo" class="text-input" style="margin-top:4px;"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Grid -->
+      <div id="categorySection">
+        <div class="sec-header">
+          <span class="sec-title">カテゴリ</span>
+        </div>
+        <div id="categoryGrid" class="cat-grid"></div>
+      </div>
+
+      <!-- Memo & Submit -->
+      <input type="text" id="txMemo" class="text-input" placeholder="メモ・店名（任意）" />
+      <button class="primary-btn" onclick="saveTransaction()">保存する</button>
+    </section>
+
+    <!-- TAB 2: カレンダー -->
+    <section id="tab-calendar" class="tab-pane">
+      <div id="calSwipeArea" class="cal-fixed-header">
+        <div class="cal-month-nav">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+          <div id="calMonthLabel" class="cal-month-label">2026年11月</div>
+          <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="cal-summary-row">
+          <div>
+            <div class="cal-sum-label">収入</div>
+            <div id="calMonthInc" class="cal-sum-val" style="color:var(--green);">¥0</div>
+          </div>
+          <div>
+            <div class="cal-sum-label">支出</div>
+            <div id="calMonthExp" class="cal-sum-val" style="color:var(--red);">¥0</div>
+          </div>
+          <div>
+            <div class="cal-sum-label">月間収支</div>
+            <div id="calMonthNet" class="cal-sum-val">¥0</div>
+          </div>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-header">
+          <span id="selectedDateTitle" class="sec-title">選択日の明細</span>
+          <span id="selectedDateTotal" style="font-size:12px;font-weight:700;color:var(--text-sub);"></span>
+        </div>
+        <div id="selectedDateList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 口座残高 -->
+    <section id="tab-accounts" class="tab-pane">
+      <div class="sec-header">
+        <span class="sec-title">口座・実質残高一覧</span>
+        <button class="sec-link" onclick="openAddPaymentModal()">+ 口座・カード追加</button>
+      </div>
+      <div id="accountsList"></div>
+
+      <div class="card">
+        <div class="sec-header">
+          <span class="sec-title">次回引落予定（カード・サブスク）</span>
+          <span id="autoStatusSummaryBadge" class="badge badge-ok">自動引落ON</span>
+        </div>
+        <div id="upcomingDeductionsList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 設定 -->
+    <section id="tab-settings" class="tab-pane">
+      <!-- Auto Deduction Master & Card Settings -->
+      <div class="card">
+        <div class="sec-header">
+          <span class="sec-title">💳 カード・サブスク自動引落設定</span>
+          <button class="sec-link" onclick="runAutoDeductions(true)">今すぐ判定実行</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">支払日の自動引落（全体マスター）</div>
+            <div class="setting-desc">ONにすると、設定した支払日が来たときに連携口座から残高を自動で引き落とします。</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="masterAutoToggle" onchange="toggleMasterAuto(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div style="margin-top:12px;font-size:13px;font-weight:800;color:var(--text-sub);">登録クレジットカード別の自動引落</div>
+        <div id="cardAutoSettingsList"></div>
+      </div>
+
+      <!-- Subscription Auto Deduction Settings -->
+      <div class="card">
+        <div class="sec-header">
+          <span class="sec-title">🔄 サブスク自動引落・定期支払い</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">
+          各サブスクごとに支払日の自動引落をオン・オフで切り替えられます。
+        </div>
+        <div id="subSettingsList"></div>
+
+        <div class="sub-add-box">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">+ 新しいサブスクを登録</div>
+          <input type="text" id="newSubName" class="text-input" placeholder="サービス名（例: Netflix, Spotify）" />
+          <div class="form-grid-2">
+            <input type="number" id="newSubAmount" class="text-input" inputmode="numeric" placeholder="月額（円）" />
+            <select id="newSubDay" class="text-input"></select>
+          </div>
+          <div class="form-grid-2" style="align-items:center;">
+            <select id="newSubMethod" class="text-input"></select>
+            <button class="mini-btn" onclick="addSubscription()">サブスク追加</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gemini API Key Settings -->
+      <div class="card">
+        <div class="sec-header">
+          <span class="sec-title">🤖 Gemini APIキー設定（AIレシート読取）</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-sub);margin-bottom:8px;line-height:1.45;">
+          Google AI Studio で取得したAPIキー（<code>AIza...</code>）を入力してください。保存時に前後の空白や改行は自動で除去されます。
+        </div>
+        <input type="password" id="settingsApiKeyInput" class="text-input" placeholder="AIzaSy..." autocomplete="off" />
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="mini-btn" style="flex:1;" onclick="saveApiKeyFromSettings()">キーを保存</button>
+          <button class="mini-btn secondary" onclick="toggleApiKeyVisibility()">表示切替</button>
+          <button class="mini-btn secondary" onclick="testGeminiApiKey()">接続テスト</button>
+        </div>
+      </div>
+
+      <!-- Data Management -->
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:8px;">データ管理</div>
+        <div style="display:flex;gap:8px;">
+          <button class="mini-btn secondary" style="flex:1;" onclick="exportBackup()">バックアップ保存</button>
+          <button class="mini-btn secondary" style="flex:1;color:var(--red);" onclick="resetAllData()">初期化</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="input" onclick="switchTab('input')">
+      <span class="nav-icon">✏️</span>
+      <span class="nav-label">入力</span>
+    </button>
+    <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')">
+      <span class="nav-icon">📅</span>
+      <span class="nav-label">カレンダー</span>
+    </button>
+    <button class="nav-btn" data-tab="accounts" onclick="switchTab('accounts')">
+      <span class="nav-icon">👛</span>
+      <span class="nav-label">口座残高</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <span class="nav-icon">•••</span>
+      <span class="nav-label">設定</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Modal: API Key Quick Edit -->
+<div id="apiKeyModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'apiKeyModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">🔑 Gemini APIキー設定</div>
+      <button class="top-bar-btn" onclick="closeModal('apiKeyModal')">閉じる</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-sub);margin-top:0;line-height:1.5;">
+      有効な Gemini API キー（<code>AIza...</code>）を貼り付けて保存してください。スペースや改行が入っていても自動補正します。
+    </p>
+    <input type="text" id="modalApiKeyInput" class="text-input" placeholder="AIzaSy..." autocomplete="off" />
+    <button class="primary-btn" onclick="saveApiKeyFromModal()">保存してAIを有効化</button>
+  </div>
+</div>
+
+<!-- Modal: Add Bank / Card / Payment Method -->
+<div id="addPaymentModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'addPaymentModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">銀行口座・支払い方法を追加</div>
+      <button class="top-bar-btn" onclick="closeModal('addPaymentModal')">閉じる</button>
+    </div>
+    <input type="text" id="presetSearchInput" class="text-input" placeholder="銀行・カード名で検索（例: 楽天, 三井住友, PayPay）" oninput="renderPresetList()" />
+    <div id="presetList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">カスタム登録</div>
+      <input type="text" id="customMethodName" class="text-input" placeholder="名称（例: 楽天カード, 横浜銀行）" />
+      <div class="form-grid-2">
+        <select id="customMethodType" class="text-input" onchange="toggleCustomCardFields()">
+          <option value="bank">銀行口座（即引落）</option>
+          <option value="card">クレジットカード（月次引落）</option>
+        </select>
+        <input type="number" id="customMethodInitBal" class="text-input" placeholder="初期残高（銀行のみ）" />
+      </div>
+      <div id="customCardExtra" style="display:none;margin-top:8px;" class="form-grid-2">
+        <select id="customCardLinkedBank" class="text-input"></select>
+        <select id="customCardPayDay" class="text-input"></select>
+      </div>
+      <button class="primary-btn" onclick="addCustomPaymentMethod()">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Account Balance -->
+<div id="editBalModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'editBalModal')">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div id="editBalTitle" class="modal-title">残高を修正</div>
+      <button class="top-bar-btn" onclick="closeModal('editBalModal')">閉じる</button>
+    </div>
+    <input type="number" id="editBalInput" class="text-input" inputmode="numeric" />
+    <button class="primary-btn" onclick="confirmEditBalance()">残高を更新</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'ai_kakeibo_v3_data';
+  const API_KEY_STORAGE = 'ai_kakeibo_gemini_api_key';
+
+  const CATEGORIES = [
+    { id: 'food', name: '食費', icon: '🍜' },
+    { id: 'daily', name: '日用品', icon: '🧴' },
+    { id: 'transport', name: '交通費', icon: '🚃' },
+    { id: 'social', name: '交際費', icon: '🍻' },
+    { id: 'hobby', name: '趣味・娯楽', icon: '🎮' },
+    { id: 'sub', name: 'サブスク', icon: '🔄' },
+    { id: 'telecom', name: '通信費', icon: '📱' },
+    { id: 'housing', name: '家賃・光熱費', icon: '🏠' },
+    { id: 'beauty', name: '衣服・美容', icon: '👕' },
+    { id: 'other', name: 'その他', icon: '📦' }
+  ];
+
+  const PRESET_METHODS = [
+    { name: '三井住友銀行', type: 'bank', initBal: 0 },
+    { name: '楽天銀行', type: 'bank', initBal: 0 },
+    { name: '住信SBIネット銀行', type: 'bank', initBal: 0 },
+    { name: '横浜銀行', type: 'bank', initBal: 0 },
+    { name: '楽天カード', type: 'card', payDay: 27 },
+    { name: '三井住友カード(NL)', type: 'card', payDay: 26 },
+    { name: 'JCBカード', type: 'card', payDay: 10 },
+    { name: 'PayPayクレジット', type: 'card', payDay: 27 }
+  ];
+
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function defaultState() {
+    return {
+      accounts: [
+        { id: 'cash', name: '現金', balance: 25000 },
+        { id: 'mufg', name: '三菱UFJ銀行', balance: 150000 },
+        { id: 'jpbank', name: 'ゆうちょ銀行', balance: 200000 }
+      ],
+      paymentMethods: [
+        { id: 'pm_cash', name: '現金払い', subLabel: '現金即引落', type: 'immediate', accountId: 'cash' },
+        { id: 'pm_mufg', name: '三菱UFJデビット', subLabel: '三菱UFJ即引落', type: 'immediate', accountId: 'mufg' },
+        { id: 'pm_card', name: 'クレジットカード', subLabel: 'ゆうちょ 翌月27日引落', type: 'card', linkedAccountId: 'jpbank', payDay: 27, autoDeduct: true }
+      ],
+      subscriptions: [
+        { id: 'sub_1', name: 'Netflix', amount: 1590, payDay: 15, methodId: 'pm_card', autoDeduct: true, lastProcessedYM: '' },
+        { id: 'sub_2', name: 'Spotify', amount: 980, payDay: 20, methodId: 'pm_mufg', autoDeduct: true, lastProcessedYM: '' }
+      ],
+      transactions: [],
+      settings: {
+        masterAutoDeduct: true
+      }
+    };
+  }
+
+  let state = loadState();
+  let currentTab = 'input';
+  let currentTxType = 'expense';
+  let selectedPaymentId = state.paymentMethods[0]?.id || 'pm_cash';
+  let selectedCategoryId = 'food';
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth(); // 0-indexed
+  let selectedDateStr = getTodayStr();
+  let editingAccountId = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      return {
+        accounts: parsed.accounts || base.accounts,
+        paymentMethods: parsed.paymentMethods || base.paymentMethods,
+        subscriptions: parsed.subscriptions || base.subscriptions,
+        transactions: parsed.transactions || [],
+        settings: { ...base.settings, ...(parsed.settings || {}) }
+      };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function getApiKey() {
+    return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+  }
+
+  function setApiKey(key) {
+    const cleaned = (key || '').replace(/[\s
+]+/g, '').trim();
+    localStorage.setItem(API_KEY_STORAGE, cleaned);
+    updateAiStatusUI();
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function formatYen(num) {
+    const n = Math.round(Number(num) || 0);
+    return '¥' + n.toLocaleString('ja-JP');
+  }
+
+  // ==========================================
+  // 自動引落エンジン（カード支払日・サブスク支払日）
+  // ==========================================
+  function getCardBillingMonth(txDateStr, payDay) {
+    // 利用日の翌月の payDay を引落日とする（例: 11月利用 -> 12月27日引落）
+    const [y, m] = txDateStr.split('-').map(Number);
+    let targetY = y;
+    let targetM = m + 1;
+    if (targetM > 12) {
+      targetM = 1;
+      targetY += 1;
+    }
+    const maxDay = new Date(targetY, targetM, 0).getDate();
+    const d = Math.min(payDay || 27, maxDay);
+    return `${targetY}-${String(targetM).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  function runAutoDeductions(manualNotify = false) {
+    const todayStr = getTodayStr();
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curM = now.getMonth() + 1;
+    const curD = now.getDate();
+    const curYM = `${curY}-${String(curM).padStart(2, '0')}`;
+
+    let executedCount = 0;
+
+    if (state.settings.masterAutoDeduct) {
+      // 1. サブスクの支払日到来チェック
+      state.subscriptions.forEach(sub => {
+        if (!sub.autoDeduct) return;
+        if (sub.lastProcessedYM === curYM) return;
+        const maxDay = new Date(curY, curM, 0).getDate();
+        const dueDay = Math.min(Number(sub.payDay) || 1, maxDay);
+        if (curD >= dueDay) {
+          const dueDateStr = `${curYM}-${String(dueDay).padStart(2, '0')}`;
+          const method = state.paymentMethods.find(p => p.id === sub.methodId) || state.paymentMethods[0];
+          const tx = {
+            id: 'tx_sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            type: 'expense',
+            amount: Number(sub.amount),
+            date: dueDateStr,
+            paymentMethodId: method ? method.id : 'pm_cash',
+            categoryId: 'sub',
+            memo: `【自動引落】${sub.name}`,
+            settled: method && method.type === 'immediate',
+            isAuto: true
+          };
+          state.transactions.push(tx);
+
+          if (method && method.type === 'immediate') {
+            const acc = state.accounts.find(a => a.id === method.accountId);
+            if (acc) acc.balance -= Number(sub.amount);
+          }
+
+          sub.lastProcessedYM = curYM;
+          executedCount++;
+        }
+      });
+
+      // 2. クレジットカードの支払日到来チェック（未精算のカード利用分を引落日ごとにまとめて引落）
+      state.paymentMethods.filter(pm => pm.type === 'card' && pm.autoDeduct).forEach(card => {
+        const unsettledTxs = state.transactions.filter(
+          tx => tx.type === 'expense' && tx.paymentMethodId === card.id && !tx.settled
+        );
+        if (unsettledTxs.length === 0) return;
+
+        // 引落日ごとにグループ化
+        const byDueDate = {};
+        unsettledTxs.forEach(tx => {
+          const due = tx.scheduledDrawDate || getCardBillingMonth(tx.date, card.payDay);
+          tx.scheduledDrawDate = due;
+          if (!byDueDate[due]) byDueDate[due] = [];
+          byDueDate[due].push(tx);
+        });
+
+        Object.entries(byDueDate).forEach(([dueDate, txs]) => {
+          if (dueDate <= todayStr) {
+            const total = txs.reduce((s, t) => s + Number(t.amount), 0);
+            const acc = state.accounts.find(a => a.id === card.linkedAccountId);
+            if (acc && total > 0) {
+              acc.balance -= total;
+            }
+            txs.forEach(t => { t.settled = true; });
+
+            // 履歴に引落記録を残す（口座残高重複減算はしない記録用ログ）
+            state.transactions.push({
+              id: 'tx_card_draw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              type: 'card_draw',
+              amount: total,
+              date: dueDate,
+              paymentMethodId: card.id,
+              accountId: card.linkedAccountId,
+              categoryId: 'other',
+              memo: `【カード自動引落】${card.name} (${txs.length}件)`,
+              settled: true,
+              isAuto: true
+            });
+            executedCount++;
+          }
+        });
+      });
+    }
+
+    if (executedCount > 0) {
+      saveState();
+      renderAll();
+      showToast(`支払日が到来した ${executedCount} 件を自動引落しました`);
+    } else if (manualNotify) {
+      showToast('現在新たに引き落とす対象はありません');
+    }
+  }
+
+  // ==========================================
+  // Navigation & Header
+  // ==========================================
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+
+    const titleMap = {
+      input: '取引を入力',
+      calendar: 'カレンダー',
+      accounts: '口座残高',
+      settings: '設定'
+    };
+    document.getElementById('headerTitle').textContent = titleMap[tab] || 'AI家計簿';
+    document.getElementById('headerLeftBtn').style.visibility = tab === 'input' ? 'visible' : 'hidden';
+    document.getElementById('headerRightBtn').style.visibility = tab === 'settings' ? 'hidden' : 'visible';
+
+    renderAll();
+  }
+
+  // ==========================================
+  // Input Tab Rendering & Actions
+  // ==========================================
+  function setTxType(type) {
+    currentTxType = type;
+    document.querySelectorAll('.seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === type);
+    });
+
+    const paySec = document.getElementById('paymentSection');
+    const transSec = document.getElementById('transferSection');
+    const catSec = document.getElementById('categorySection');
+    const payTitle = document.getElementById('paymentSectionTitle');
+
+    if (type === 'transfer') {
+      paySec.style.display = 'none';
+      catSec.style.display = 'none';
+      transSec.style.display = 'block';
+      populateAccountSelects();
+    } else {
+      paySec.style.display = 'block';
+      catSec.style.display = type === 'expense' ? 'block' : 'none';
+      transSec.style.display = 'none';
+      payTitle.textContent = type === 'expense' ? '支払い方法' : '入金先口座';
+      renderPaymentCards();
+    }
+  }
+
+  function renderPaymentCards() {
+    const container = document.getElementById('paymentCardsList');
+    container.innerHTML = '';
+
+    if (currentTxType === 'income') {
+      if (!state.accounts.some(a => a.id === selectedPaymentId)) {
+        selectedPaymentId = state.accounts[0]?.id;
+      }
+      state.accounts.forEach(acc => {
+        const div = document.createElement('div');
+        div.className = 'pay-card' + (acc.id === selectedPaymentId ? ' selected' : '');
+        div.innerHTML = `
+          <div class="pay-card-name">${escapeHtml(acc.name)}</div>
+          <div class="pay-card-sub">残高 ${formatYen(acc.balance)}</div>
+        `;
+        div.onclick = () => {
+          selectedPaymentId = acc.id;
+          renderPaymentCards();
+        };
+        container.appendChild(div);
+      });
+      const selAcc = state.accounts.find(a => a.id === selectedPaymentId);
+      document.getElementById('paymentHintBox').textContent =
+        selAcc ? `💡 ${selAcc.name}：保存と同時に残高へプラスされます。` : '';
+      return;
+    }
+
+    if (!state.paymentMethods.some(p => p.id === selectedPaymentId)) {
+      selectedPaymentId = state.paymentMethods[0]?.id;
+    }
+
+    state.paymentMethods.forEach(pm => {
+      const div = document.createElement('div');
+      div.className = 'pay-card' + (pm.id === selectedPaymentId ? ' selected' : '');
+      let sub = pm.subLabel || '';
+      if (pm.type === 'card') {
+        const bank = state.accounts.find(a => a.id === pm.linkedAccountId);
+        const autoTag = (state.settings.masterAutoDeduct && pm.autoDeduct) ? '自動引落ON' : '自動引落OFF';
+        sub = `${bank ? bank.name : ''} 翌月${pm.payDay}日 (${autoTag})`;
+      }
+      div.innerHTML = `
+        <div class="pay-card-name">${escapeHtml(pm.name)}</div>
+        <div class="pay-card-sub">${escapeHtml(sub)}</div>
+      `;
+      div.onclick = () => {
+        selectedPaymentId = pm.id;
+        renderPaymentCards();
+      };
+      container.appendChild(div);
+    });
+
+    const selPm = state.paymentMethods.find(p => p.id === selectedPaymentId);
+    const hintBox = document.getElementById('paymentHintBox');
+    if (!selPm) {
+      hintBox.textContent = '';
+    } else if (selPm.type === 'immediate') {
+      const acc = state.accounts.find(a => a.id === selPm.accountId);
+      hintBox.textContent = `💡 ${selPm.name}：保存と同時に「${acc ? acc.name : ''}」の残高からマイナスされます。`;
+    } else {
+      const bank = state.accounts.find(a => a.id === selPm.linkedAccountId);
+      const isAuto = state.settings.masterAutoDeduct && selPm.autoDeduct;
+      hintBox.textContent = isAuto
+        ? `💡 ${selPm.name}：翌月${selPm.payDay}日に「${bank ? bank.name : ''}」から自動引落されます（ON）。`
+        : `💡 ${selPm.name}：翌月${selPm.payDay}日引落予定ですが、自動引落は現在OFFです。`;
+    }
+  }
+
+  function renderCategories() {
+    const grid = document.getElementById('categoryGrid');
+    grid.innerHTML = '';
+    CATEGORIES.forEach(cat => {
+      const div = document.createElement('div');
+      div.className = 'cat-item' + (cat.id === selectedCategoryId ? ' selected' : '');
+      div.innerHTML = `
+        <div class="cat-icon">${cat.icon}</div>
+        <div class="cat-name">${cat.name}</div>
+      `;
+      div.onclick = () => {
+        selectedCategoryId = cat.id;
+        renderCategories();
+      };
+      grid.appendChild(div);
+    });
+  }
+
+  function populateAccountSelects() {
+    const fromSel = document.getElementById('transferFrom');
+    const toSel = document.getElementById('transferTo');
+    fromSel.innerHTML = '';
+    toSel.innerHTML = '';
+    state.accounts.forEach((acc, idx) => {
+      fromSel.add(new Option(`${acc.name} (${formatYen(acc.balance)})`, acc.id));
+      toSel.add(new Option(`${acc.name} (${formatYen(acc.balance)})`, acc.id));
+      if (idx === 1) toSel.selectedIndex = 1;
+    });
+  }
+
+  function resetInputForm() {
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txMemo').value = '';
+    document.getElementById('txDate').value = getTodayStr();
+    document.getElementById('aiErrorMsg').style.display = 'none';
+  }
+
+  function saveTransaction() {
+    const amount = Number(document.getElementById('txAmount').value);
+    const date = document.getElementById('txDate').value || getTodayStr();
+    const memo = document.getElementById('txMemo').value.trim();
+
+    if (!amount || amount <= 0) {
+      showToast('金額を入力してください');
+      return;
+    }
+
+    if (currentTxType === 'transfer') {
+      const fromId = document.getElementById('transferFrom').value;
+      const toId = document.getElementById('transferTo').value;
+      if (fromId === toId) {
+        showToast('異なる口座を選択してください');
+        return;
+      }
+      const fromAcc = state.accounts.find(a => a.id === fromId);
+      const toAcc = state.accounts.find(a => a.id === toId);
+      if (fromAcc) fromAcc.balance -= amount;
+      if (toAcc) toAcc.balance += amount;
+
+      state.transactions.push({
+        id: 'tx_' + Date.now(),
+        type: 'transfer',
+        amount,
+        date,
+        fromAccountId: fromId,
+        toAccountId: toId,
+        memo: memo || `${fromAcc?.name} → ${toAcc?.name}`
+      });
+    } else if (currentTxType === 'income') {
+      const acc = state.accounts.find(a => a.id === selectedPaymentId);
+      if (acc) acc.balance += amount;
+      state.transactions.push({
+        id: 'tx_' + Date.now(),
+        type: 'income',
+        amount,
+        date,
+        accountId: selectedPaymentId,
+        memo: memo || '収入'
+      });
+    } else {
+      const pm = state.paymentMethods.find(p => p.id === selectedPaymentId);
+      if (!pm) return;
+      let settled = false;
+      let scheduledDrawDate = null;
+      if (pm.type === 'immediate') {
+        const acc = state.accounts.find(a => a.id === pm.accountId);
+        if (acc) acc.balance -= amount;
+        settled = true;
+      } else {
+        scheduledDrawDate = getCardBillingMonth(date, pm.payDay);
+      }
+
+      state.transactions.push({
+        id: 'tx_' + Date.now(),
+        type: 'expense',
+        amount,
+        date,
+        paymentMethodId: pm.id,
+        categoryId: selectedCategoryId,
+        memo,
+        settled,
+        scheduledDrawDate
+      });
+    }
+
+    saveState();
+    runAutoDeductions(false);
+    resetInputForm();
+    selectedDateStr = date;
+    renderAll();
+    showToast('取引を保存しました');
+  }
+
+  // ==========================================
+  // AI Receipt Scanning (Gemini API)
+  // ==========================================
+  function updateAiStatusUI() {
+    const key = getApiKey();
+    const badge = document.getElementById('aiStatusBadge');
+    if (key && key.startsWith('AIza')) {
+      badge.className = 'badge badge-ok';
+      badge.textContent = 'AI準備OK';
+    } else if (key) {
+      badge.className = 'badge badge-warn';
+      badge.textContent = 'キー形式要確認';
+    } else {
+      badge.className = 'badge badge-warn';
+      badge.textContent = 'APIキー未設定';
+    }
+    const settingsInput = document.getElementById('settingsApiKeyInput');
+    if (settingsInput) settingsInput.value = key;
+  }
+
+  function triggerReceiptScan() {
+    const key = getApiKey();
+    if (!key) {
+      openApiKeyModal();
+      showToast('先にGemini APIキーを設定してください');
+      return;
+    }
+    document.getElementById('receiptFileInput').click();
+  }
+
+  async function handleReceiptSelected(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const key = getApiKey();
+    const errEl = document.getElementById('aiErrorMsg');
+    const scanBtn = document.getElementById('scanBtn');
+    errEl.style.display = 'none';
+    scanBtn.disabled = true;
+    scanBtn.textContent = '解析中...';
+
+    try {
+      const base64Data = await compressImageToBase64(file, 1024, 0.82);
+      const prompt = `このレシート画像を読み取り、以下のJSON形式のみを返してください。マークダウン記法は不要です。
+{
+  "amount": 合計金額の数値(整数),
+  "date": "YYYY-MM-DD形式の日付(不明な場合は空文字)",
+  "category": "food | daily | transport | social | hobby | sub | telecom | housing | beauty | other のいずれか1つ",
+  "storeName": "店名や主な購入品目"
+}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = data?.error?.message || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+
+      setTxType('expense');
+      if (parsed.amount) document.getElementById('txAmount').value = Math.round(Number(parsed.amount));
+      if (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
+        document.getElementById('txDate').value = parsed.date;
+      }
+      if (parsed.category && CATEGORIES.some(c => c.id === parsed.category)) {
+        selectedCategoryId = parsed.category;
+        renderCategories();
+      }
+      if (parsed.storeName) {
+        document.getElementById('txMemo').value = parsed.storeName;
+      }
+      showToast('レシートを読み取りました！内容を確認して保存してください');
+    } catch (err) {
+      errEl.textContent = `❌ 読取エラー: ${err.message}`;
+      errEl.style.display = 'block';
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.textContent = '📷 読取';
+    }
+  }
+
+  function compressImageToBase64(file, maxDim, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(dataUrl.split(',')[1]);
+        };
+        img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+        img.src = e.target.result;
+      };
+      reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ==========================================
+  // Calendar Tab Rendering
+  // ==========================================
+  function changeMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    document.getElementById('calMonthLabel').textContent = `${calYear}年${calMonth + 1}月`;
+    const ymPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+
+    const monthTxs = state.transactions.filter(t => t.date && t.date.startsWith(ymPrefix));
+    const incTotal = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+    const expTotal = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+
+    document.getElementById('calMonthInc').textContent = formatYen(incTotal);
+    document.getElementById('calMonthExp').textContent = formatYen(expTotal);
+    const net = incTotal - expTotal;
+    const netEl = document.getElementById('calMonthNet');
+    netEl.textContent = (net >= 0 ? '+' : '') + formatYen(net);
+    netEl.style.color = net >= 0 ? 'var(--green)' : 'var(--red)';
+
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    const dows = ['日', '月', '火', '水', '木', '金', '土'];
+    dows.forEach((d, idx) => {
+      const el = document.createElement('div');
+      el.className = 'cal-dow' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    const firstDow = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const todayStr = getTodayStr();
+
+    for (let i = 0; i < firstDow; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'cal-cell empty';
+      grid.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${ymPrefix}-${String(d).padStart(2, '0')}`;
+      const dayTxs = monthTxs.filter(t => t.date === dateStr);
+      const dayExp = dayTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const dayInc = dayTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+
+      // Check if any subscription or card payment day falls on this date
+      const hasAutoSchedule =
+        state.subscriptions.some(s => s.autoDeduct && Math.min(s.payDay, daysInMonth) === d) ||
+        state.paymentMethods.some(p => p.type === 'card' && p.autoDeduct && Math.min(p.payDay, daysInMonth) === d);
+
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell' +
+        (dateStr === selectedDateStr ? ' selected' : '') +
+        (dateStr === todayStr ? ' today' : '');
+      cell.innerHTML = `
+        <div class="cal-day-num">${d}</div>
+        ${dayExp > 0 ? `<div class="cal-amt-exp">-${dayExp.toLocaleString()}</div>` : ''}
+        ${dayInc > 0 ? `<div class="cal-amt-inc">+${dayInc.toLocaleString()}</div>` : ''}
+        ${hasAutoSchedule ? `<div class="cal-dot-auto" title="自動引落設定日"></div>` : ''}
+      `;
+      cell.onclick = () => {
+        selectedDateStr = dateStr;
+        renderCalendar();
+      };
+      grid.appendChild(cell);
+    }
+
+    renderSelectedDateDetails();
+  }
+
+  function renderSelectedDateDetails() {
+    document.getElementById('selectedDateTitle').textContent = `${selectedDateStr} の明細`;
+    const list = document.getElementById('selectedDateList');
+    const dayTxs = state.transactions.filter(t => t.date === selectedDateStr);
+    const dayExp = dayTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+    document.getElementById('selectedDateTotal').textContent = dayExp > 0 ? `支出合計 ${formatYen(dayExp)}` : '';
+
+    if (dayTxs.length === 0) {
+      list.innerHTML = '<div style="font-size:13px;color:var(--text-sub);padding:12px 0;text-align:center;">この日の記録はありません</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    dayTxs.forEach(tx => {
+      const cat = CATEGORIES.find(c => c.id === tx.categoryId) || { icon: '💴', name: '取引' };
+      const pm = state.paymentMethods.find(p => p.id === tx.paymentMethodId);
+      const acc = state.accounts.find(a => a.id === tx.accountId);
+
+      let icon = cat.icon;
+      let title = tx.memo || cat.name;
+      let sub = pm ? pm.name : (acc ? acc.name : '');
+      let color = 'var(--text)';
+      let sign = '';
+
+      if (tx.type === 'expense') {
+        color = 'var(--red)';
+        sign = '-';
+        if (pm && pm.type === 'card') {
+          sub += tx.settled ? ' (引落済)' : ` (${tx.scheduledDrawDate || ''}引落予定)`;
+        }
+      } else if (tx.type === 'income') {
+        icon = '💰';
+        color = 'var(--green)';
+        sign = '+';
+      } else if (tx.type === 'transfer') {
+        icon = '🔁';
+        sub = '口座振替';
+      } else if (tx.type === 'card_draw') {
+        icon = '🏦';
+        color = 'var(--accent-dark)';
+        sub = '口座自動引落完了';
+      }
+
+      const row = document.createElement('div');
+      row.className = 'tx-item';
+      row.innerHTML = `
+        <div class="tx-left">
+          <div class="tx-cat-badge">${icon}</div>
+          <div style="min-width:0;">
+            <div class="tx-title">${escapeHtml(title)}</div>
+            <div class="tx-sub">${escapeHtml(sub)}</div>
+          </div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount" style="color:${color};">${sign}${formatYen(tx.amount)}</div>
+          <button class="del-btn" onclick="deleteTransaction('${tx.id}')">✕</button>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function deleteTransaction(id) {
+    const idx = state.transactions.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    const tx = state.transactions[idx];
+
+    // Revert balance if already deducted/added
+    if (tx.type === 'income') {
+      const acc = state.accounts.find(a => a.id === tx.accountId);
+      if (acc) acc.balance -= Number(tx.amount);
+    } else if (tx.type === 'expense' && tx.settled) {
+      const pm = state.paymentMethods.find(p => p.id === tx.paymentMethodId);
+      if (pm) {
+        const accId = pm.type === 'immediate' ? pm.accountId : pm.linkedAccountId;
+        const acc = state.accounts.find(a => a.id === accId);
+        if (acc) acc.balance += Number(tx.amount);
+      }
+    } else if (tx.type === 'transfer') {
+      const fromAcc = state.accounts.find(a => a.id === tx.fromAccountId);
+      const toAcc = state.accounts.find(a => a.id === tx.toAccountId);
+      if (fromAcc) fromAcc.balance += Number(tx.amount);
+      if (toAcc) toAcc.balance -= Number(tx.amount);
+    }
+
+    state.transactions.splice(idx, 1);
+    saveState();
+    renderAll();
+    showToast('取引を削除しました');
+  }
+
+  // ==========================================
+  // Accounts Tab Rendering
+  // ==========================================
+  function renderAccounts() {
+    const list = document.getElementById('accountsList');
+    list.innerHTML = '';
+
+    state.accounts.forEach(acc => {
+      // 未引落カード利用額のうち、この口座から引き落とされる合計
+      const linkedCardIds = state.paymentMethods
+        .filter(pm => pm.type === 'card' && pm.linkedAccountId === acc.id)
+        .map(pm => pm.id);
+
+      const pendingCardTotal = state.transactions
+        .filter(tx => tx.type === 'expense' && linkedCardIds.includes(tx.paymentMethodId) && !tx.settled)
+        .reduce((s, t) => s + Number(t.amount), 0);
+
+      const effectiveBal = acc.balance - pendingCardTotal;
+
+      const card = document.createElement('div');
+      card.className = 'acc-card';
+      card.innerHTML = `
+        <div class="acc-top">
+          <div class="acc-name">${escapeHtml(acc.name)}</div>
+          <button class="sec-link" onclick="openEditBalanceModal('${acc.id}')">残高修正</button>
+        </div>
+        <div class="acc-bal">${formatYen(acc.balance)}</div>
+        <div class="acc-effective" style="margin-top:8px;">
+          <span style="color:var(--text-sub);">引落予定差引後の実質残高</span>
+          <span style="font-weight:800;color:${effectiveBal < 0 ? 'var(--red)' : 'var(--text)'};">
+            ${formatYen(effectiveBal)} ${pendingCardTotal > 0 ? `(予定 -${formatYen(pendingCardTotal)})` : ''}
+          </span>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+
+    // Upcoming deductions list
+    const upList = document.getElementById('upcomingDeductionsList');
+    const badge = document.getElementById('autoStatusSummaryBadge');
+    badge.className = state.settings.masterAutoDeduct ? 'badge badge-ok' : 'badge badge-warn';
+    badge.textContent = state.settings.masterAutoDeduct ? '自動引落ON' : '自動引落OFF';
+
+    upList.innerHTML = '';
+    const cards = state.paymentMethods.filter(pm => pm.type === 'card');
+    cards.forEach(card => {
+      const pending = state.transactions
+        .filter(tx => tx.type === 'expense' && tx.paymentMethodId === card.id && !tx.settled)
+        .reduce((s, t) => s + Number(t.amount), 0);
+      const bank = state.accounts.find(a => a.id === card.linkedAccountId);
+      const isOn = state.settings.masterAutoDeduct && card.autoDeduct;
+
+      const row = document.createElement('div');
+      row.className = 'setting-row';
+      row.innerHTML = `
+        <div class="setting-info">
+          <div class="setting-label">
+            ${escapeHtml(card.name)}
+            <span class="pill-status ${isOn ? 'pill-on' : 'pill-off'}">${isOn ? '自動引落ON' : 'OFF'}</span>
+          </div>
+          <div class="setting-desc">引落口座: ${escapeHtml(bank ? bank.name : '-')} / 毎月${card.payDay}日</div>
+        </div>
+        <div style="font-weight:800;font-size:15px;">${formatYen(pending)}</div>
+      `;
+      upList.appendChild(row);
+    });
+
+    state.subscriptions.forEach(sub => {
+      const pm = state.paymentMethods.find(p => p.id === sub.methodId);
+      const isOn = state.settings.masterAutoDeduct && sub.autoDeduct;
+      const row = document.createElement('div');
+      row.className = 'setting-row';
+      row.innerHTML = `
+        <div class="setting-info">
+          <div class="setting-label">
+            🔄 ${escapeHtml(sub.name)}
+            <span class="pill-status ${isOn ? 'pill-on' : 'pill-off'}">${isOn ? '自動引落ON' : 'OFF'}</span>
+          </div>
+          <div class="setting-desc">毎月${sub.payDay}日 / ${escapeHtml(pm ? pm.name : '')}</div>
+        </div>
+        <div style="font-weight:800;font-size:15px;">${formatYen(sub.amount)}</div>
+      `;
+      upList.appendChild(row);
+    });
+  }
+
+  // ==========================================
+  // Settings Tab Rendering & Auto-Deduct Toggles
+  // ==========================================
+  function renderSettings() {
+    document.getElementById('masterAutoToggle').checked = !!state.settings.masterAutoDeduct;
+
+    // 1. Credit Cards Auto-Deduction Toggles
+    const cardList = document.getElementById('cardAutoSettingsList');
+    cardList.innerHTML = '';
+    const cards = state.paymentMethods.filter(pm => pm.type === 'card');
+
+    if (cards.length === 0) {
+      cardList.innerHTML = '<div style="font-size:12px;color:var(--text-sub);padding:8px 0;">クレジットカードが未登録です</div>';
+    } else {
+      cards.forEach(card => {
+        const bank = state.accounts.find(a => a.id === card.linkedAccountId);
+        const row = document.createElement('div');
+        row.className = 'setting-row';
+        row.innerHTML = `
+          <div class="setting-info">
+            <div class="setting-label">
+              ${escapeHtml(card.name)}
+              <span class="pill-status ${card.autoDeduct ? 'pill-on' : 'pill-off'}">${card.autoDeduct ? 'ON' : 'OFF'}</span>
+            </div>
+            <div class="setting-desc">毎月${card.payDay}日に「${escapeHtml(bank ? bank.name : '未設定')}」から自動引落</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${card.autoDeduct ? 'checked' : ''} onchange="toggleCardAuto('${card.id}', this.checked)" />
+            <span class="slider"></span>
+          </label>
+        `;
+        cardList.appendChild(row);
+      });
+    }
+
+    // 2. Subscriptions Auto-Deduction Toggles
+    const subList = document.getElementById('subSettingsList');
+    subList.innerHTML = '';
+    if (state.subscriptions.length === 0) {
+      subList.innerHTML = '<div style="font-size:12px;color:var(--text-sub);padding:8px 0;">登録されたサブスクはありません</div>';
+    } else {
+      state.subscriptions.forEach(sub => {
+        const pm = state.paymentMethods.find(p => p.id === sub.methodId);
+        const row = document.createElement('div');
+        row.className = 'setting-row';
+        row.innerHTML = `
+          <div class="setting-info">
+            <div class="setting-label">
+              ${escapeHtml(sub.name)} (${formatYen(sub.amount)})
+              <span class="pill-status ${sub.autoDeduct ? 'pill-on' : 'pill-off'}">${sub.autoDeduct ? 'ON' : 'OFF'}</span>
+            </div>
+            <div class="setting-desc">毎月${sub.payDay}日 ・ ${escapeHtml(pm ? pm.name : '')}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label class="switch">
+              <input type="checkbox" ${sub.autoDeduct ? 'checked' : ''} onchange="toggleSubAuto('${sub.id}', this.checked)" />
+              <span class="slider"></span>
+            </label>
+            <button class="del-btn" onclick="deleteSubscription('${sub.id}')">✕</button>
+          </div>
+        `;
+        subList.appendChild(row);
+      });
+    }
+
+    // Populate Add Subscription Form Selects
+    const daySel = document.getElementById('newSubDay');
+    if (daySel.options.length === 0) {
+      for (let d = 1; d <= 31; d++) {
+        daySel.add(new Option(`毎月 ${d} 日`, d));
+      }
+      daySel.value = '15';
+    }
+    const methodSel = document.getElementById('newSubMethod');
+    methodSel.innerHTML = '';
+    state.paymentMethods.forEach(pm => {
+      methodSel.add(new Option(pm.name, pm.id));
+    });
+
+    updateAiStatusUI();
+  }
+
+  function toggleMasterAuto(checked) {
+    state.settings.masterAutoDeduct = checked;
+    saveState();
+    renderAll();
+    showToast(checked ? '自動引落（全体）をONにしました' : '自動引落（全体）をOFFにしました');
+    if (checked) runAutoDeductions(false);
+  }
+
+  function toggleCardAuto(cardId, checked) {
+    const card = state.paymentMethods.find(p => p.id === cardId);
+    if (!card) return;
+    card.autoDeduct = checked;
+    saveState();
+    renderAll();
+    showToast(`${card.name} の自動引落を${checked ? 'ON' : 'OFF'}にしました`);
+    if (checked) runAutoDeductions(false);
+  }
+
+  function toggleSubAuto(subId, checked) {
+    const sub = state.subscriptions.find(s => s.id === subId);
+    if (!sub) return;
+    sub.autoDeduct = checked;
+    saveState();
+    renderAll();
+    showToast(`${sub.name} の自動引落を${checked ? 'ON' : 'OFF'}にしました`);
+    if (checked) runAutoDeductions(false);
+  }
+
+  function addSubscription() {
+    const name = document.getElementById('newSubName').value.trim();
+    const amount = Number(document.getElementById('newSubAmount').value);
+    const payDay = Number(document.getElementById('newSubDay').value);
+    const methodId = document.getElementById('newSubMethod').value;
+
+    if (!name || !amount || amount <= 0) {
+      showToast('サービス名と月額を入力してください');
+      return;
+    }
+
+    state.subscriptions.push({
+      id: 'sub_' + Date.now(),
+      name,
+      amount,
+      payDay,
+      methodId,
+      autoDeduct: true,
+      lastProcessedYM: ''
+    });
+
+    document.getElementById('newSubName').value = '';
+    document.getElementById('newSubAmount').value = '';
+    saveState();
+    renderAll();
+    showToast(`${name} を登録しました（自動引落ON）`);
+    runAutoDeductions(false);
+  }
+
+  function deleteSubscription(subId) {
+    state.subscriptions = state.subscriptions.filter(s => s.id !== subId);
+    saveState();
+    renderAll();
+    showToast('サブスクを削除しました');
+  }
+
+  // ==========================================
+  // Modals (API Key, Payment Method, Balance)
+  // ==========================================
+  function openApiKeyModal() {
+    document.getElementById('modalApiKeyInput').value = getApiKey();
+    document.getElementById('apiKeyModal').classList.add('open');
+  }
+
+  function saveApiKeyFromModal() {
+    const val = document.getElementById('modalApiKeyInput').value;
+    setApiKey(val);
+    closeModal('apiKeyModal');
+    showToast('Gemini APIキーを保存しました');
+  }
+
+  function saveApiKeyFromSettings() {
+    const val = document.getElementById('settingsApiKeyInput').value;
+    setApiKey(val);
+    showToast('Gemini APIキーを保存しました');
+  }
+
+  function toggleApiKeyVisibility() {
+    const inp = document.getElementById('settingsApiKeyInput');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  async function testGeminiApiKey() {
+    const key = getApiKey();
+    if (!key) {
+      showToast('APIキーが未入力です');
+      return;
+    }
+    showToast('接続テスト中...');
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }] })
+      });
+      if (res.ok) {
+        showToast('✅ APIキーは正常に動作しています！');
+      } else {
+        const d = await res.json();
+        showToast('❌ エラー: ' + (d?.error?.message || res.status));
+      }
+    } catch (e) {
+      showToast('❌ 通信エラー: ' + e.message);
+    }
+  }
+
+  function openAddPaymentModal() {
+    document.getElementById('presetSearchInput').value = '';
+    renderPresetList();
+
+    const bankSel = document.getElementById('customCardLinkedBank');
+    bankSel.innerHTML = '';
+    state.accounts.forEach(a => bankSel.add(new Option(`引落: ${a.name}`, a.id)));
+
+    const daySel = document.getElementById('customCardPayDay');
+    if (daySel.options.length === 0) {
+      for (let d = 1; d <= 31; d++) daySel.add(new Option(`毎月${d}日引落`, d));
+      daySel.value = '27';
+    }
+
+    document.getElementById('addPaymentModal').classList.add('open');
+  }
+
+  function toggleCustomCardFields() {
+    const isCard = document.getElementById('customMethodType').value === 'card';
+    document.getElementById('customCardExtra').style.display = isCard ? 'grid' : 'none';
+    document.getElementById('customMethodInitBal').style.display = isCard ? 'none' : 'block';
+  }
+
+  function renderPresetList() {
+    const q = document.getElementById('presetSearchInput').value.trim().toLowerCase();
+    const container = document.getElementById('presetList');
+    container.innerHTML = '';
+    PRESET_METHODS.filter(p => !q || p.name.toLowerCase().includes(q)).forEach(p => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg);border-radius:10px;';
+      row.innerHTML = `
+        <div>
+          <div style="font-size:13px;font-weight:700;">${p.name}</div>
+          <div style="font-size:11px;color:var(--text-sub);">${p.type === 'bank' ? '銀行口座（即引落）' : `クレジットカード（毎月${p.payDay}日自動引落）`}</div>
+        </div>
+        <button class="mini-btn" onclick="addPresetMethod('${p.name}', '${p.type}', ${p.payDay || 27})">追加</button>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function addPresetMethod(name, type, payDay) {
+    if (type === 'bank') {
+      const accId = 'acc_' + Date.now();
+      state.accounts.push({ id: accId, name, balance: 0 });
+      state.paymentMethods.push({
+        id: 'pm_' + Date.now(),
+        name: `${name}デビット`,
+        subLabel: `${name}即引落`,
+        type: 'immediate',
+        accountId: accId
+      });
+    } else {
+      const defaultBank = state.accounts[1]?.id || state.accounts[0]?.id;
+      state.paymentMethods.push({
+        id: 'pm_' + Date.now(),
+        name,
+        subLabel: `翌月${payDay}日引落`,
+        type: 'card',
+        linkedAccountId: defaultBank,
+        payDay,
+        autoDeduct: true
+      });
+    }
+    saveState();
+    closeModal('addPaymentModal');
+    renderAll();
+    showToast(`${name} を追加しました`);
+  }
+
+  function addCustomPaymentMethod() {
+    const name = document.getElementById('customMethodName').value.trim();
+    const type = document.getElementById('customMethodType').value;
+    if (!name) {
+      showToast('名称を入力してください');
+      return;
+    }
+    if (type === 'bank') {
+      const initBal = Number(document.getElementById('customMethodInitBal').value) || 0;
+      const accId = 'acc_' + Date.now();
+      state.accounts.push({ id: accId, name, balance: initBal });
+      state.paymentMethods.push({
+        id: 'pm_' + Date.now(),
+        name,
+        subLabel: `${name}即引落`,
+        type: 'immediate',
+        accountId: accId
+      });
+    } else {
+      const linkedAccountId = document.getElementById('customCardLinkedBank').value;
+      const payDay = Number(document.getElementById('customCardPayDay').value) || 27;
+      state.paymentMethods.push({
+        id: 'pm_' + Date.now(),
+        name,
+        subLabel: `翌月${payDay}日引落`,
+        type: 'card',
+        linkedAccountId,
+        payDay,
+        autoDeduct: true
+      });
+    }
+    document.getElementById('customMethodName').value = '';
+    saveState();
+    closeModal('addPaymentModal');
+    renderAll();
+    showToast(`${name} を追加しました`);
+  }
+
+  function openEditBalanceModal(accId) {
+    const acc = state.accounts.find(a => a.id === accId);
+    if (!acc) return;
+    editingAccountId = accId;
+    document.getElementById('editBalTitle').textContent = `${acc.name} の現在残高`;
+    document.getElementById('editBalInput').value = acc.balance;
+    document.getElementById('editBalModal').classList.add('open');
+  }
+
+  function confirmEditBalance() {
+    const acc = state.accounts.find(a => a.id === editingAccountId);
+    if (acc) {
+      acc.balance = Number(document.getElementById('editBalInput').value) || 0;
+      saveState();
+      renderAll();
+      showToast('残高を更新しました');
+    }
+    closeModal('editBalModal');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function closeModalOnBackdrop(e, id) {
+    if (e.target.id === id) closeModal(id);
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ai-kakeibo-backup-${getTodayStr()}.json`;
+    a.click();
+  }
+
+  function resetAllData() {
+    if (!confirm('すべての取引履歴・口座データを初期状態に戻しますか？（APIキーは保持されます）')) return;
+    state = defaultState();
+    saveState();
+    renderAll();
+    showToast('データを初期化しました');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Month horizontal swipe on calendar
+  (function initCalSwipe() {
+    let startX = 0;
+    let startY = 0;
+    const area = document.getElementById('calSwipeArea');
+    area.addEventListener('touchstart', e => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    area.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        changeMonth(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  })();
+
+  function renderAll() {
+    updateAiStatusUI();
+    renderPaymentCards();
+    renderCategories();
+    renderCalendar();
+    renderAccounts();
+    renderSettings();
+  }
+
+  // Initialize
+  document.getElementById('txDate').value = getTodayStr();
+  runAutoDeductions(false);
+  renderAll();
+</script>
+</body>
+</html>
